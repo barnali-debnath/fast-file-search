@@ -10,6 +10,13 @@ A lightweight Java command-line search tool for indexing and querying text and l
 - **File-Frequency Ranking:** Aggregates matches per file path and sorts matching files in descending order of hit count using a `LinkedHashMap`.
 - **Timing Metrics:** Reports token count, index build duration, and query execution time in milliseconds.
 
+## Current Limitations & Future Improvements :- 
+- Single-token queries: Currently searches single normalized words/prefixes rather than multi-word phrases or boolean (AND/OR) expressions.
+
+- In-memory index: Builds the index fresh on each CLI invocation rather than persisting or incrementally updating it on disk.
+
+- Basic CLI flag parsing: Expects --dir and --query values and limits line output to the first 25 hits.
+
 ## Project Structure
 
 ```text
@@ -25,9 +32,3 @@ fast-file-search/
 ├── .gitattributes
 └── README.md
 
-Current Limitations & Future Improvements :- 
--Single-token queries: Currently searches single normalized words/prefixes rather than multi-word phrases or boolean (AND/OR) expressions.
-
--In-memory index: Builds the index fresh on each CLI invocation rather than persisting or incrementally updating it on disk.
-
--Basic CLI flag parsing: Expects --dir and --query values and limits line output to the first 25 hits.
