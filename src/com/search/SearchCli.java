@@ -2,22 +2,26 @@ package com.search;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 public class SearchCli {
     public static void main(String[] args) throws Exception {
         String dirArg = null;
         String queryArg = null;
+        String modeArg = "exact";
 
         for (int i = 0; i < args.length - 1; i++) {
             if ("--dir".equals(args[i])) {
                 dirArg = args[i + 1];
             } else if ("--query".equals(args[i])) {
                 queryArg = args[i + 1];
+            } else if("--mode".equals(args[i])){
+                modeArg = args[i+1].toLowerCase();
             }
         }
 
         if (dirArg == null || queryArg == null) {
-            System.err.println("Usage: SearchCli --dir <path> --query <word>");
+            System.err.println("Usage: SearchCli --dir <path> --query <word> [--mode exact|prefix]");
             System.exit(1);//exits with status code 1
         }
 
@@ -31,12 +35,21 @@ public class SearchCli {
         double buildMs = (System.nanoTime() - buildStart) / 1_000_000.0;
 
         long queryStart = System.nanoTime();
-        List<FileScanner.TokenHit> results = index.searchExact(queryArg);
+        List<FileScanner.TokenHit> results = "prefix".equals(modeArg)
+                ? index.searchPrefix(queryArg,20)
+                : index.searchExact(queryArg);
         double queryMs = (System.nanoTime() - queryStart) / 1_000_000.0;
 
         System.out.printf("Indexed %d tokens in %.2f ms%n", index.getTotalTokens(), buildMs);
-        System.out.printf("Found %d match(es) for '%s' in %.3f ms%n", results.size(), queryArg, queryMs);
+        System.out.printf("Mode '%s' found %d hit(s) for '%s' in %.3f ms%n",modeArg, results.size(), queryArg, queryMs);
 
+        Map<String, Integer> rankedFiles = index.rankByFileFrequency(results);
+        if (!rankedFiles.isEmpty()) {
+            System.out.println("\nTop matching files:");
+            rankedFiles.forEach((file, count) -> System.out.printf("  %s (%d hit(s))%n", file, count));
+        }
+
+        System.out.println("\nLine locations: ");
         int limit = Math.min(results.size(), 25);
         for (int i = 0; i < limit; i++) {
             FileScanner.TokenHit hit = results.get(i);
